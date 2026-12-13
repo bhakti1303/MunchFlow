@@ -22,7 +22,6 @@ public class Main {
     private static final FoodItemDAO foodDAO = new FoodItemDAO();
     private static final OrderDAO orderDAO = new OrderDAO();
 
-    // Thread pool: ek saath 5 orders process ho sakte hain
     private static final ExecutorService executor = Executors.newFixedThreadPool(5);
 
     public static void main(String[] args) {
