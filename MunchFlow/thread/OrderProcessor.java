@@ -19,6 +19,7 @@ public class OrderProcessor implements Runnable {
 
     @Override
     public void run() {
+        DeliveryPartner partner = null;
         try {
             // 1. Preparing
             sleep(5);
@@ -28,7 +29,6 @@ public class OrderProcessor implements Runnable {
             sleep(8);
 
             // 2. Partner assign (synchronized -> race condition nahi hogi)
-            DeliveryPartner partner = null;
             while (partner == null) {
                 synchronized (PARTNER_LOCK) {
                     partner = partnerDAO.getFreePartnerAndLock();
@@ -45,11 +45,19 @@ public class OrderProcessor implements Runnable {
             // 3. Delivery
             sleep(10);
             orderDAO.updateStatus(orderId, "DELIVERED");
-            partnerDAO.setAvailable(partner.getId(), true);
             System.out.println("\n[Update] Order #" + orderId + " has been delivered!");
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            // executor.submit() hides exceptions, so without this the order would
+            // silently stay stuck at its old status. Print the problem instead.
+            System.out.println("\n[Error] Order #" + orderId + " could not be processed: " + e);
+        } finally {
+            // Always free the delivery partner, even if something failed after we reserved one
+            if (partner != null) {
+                partnerDAO.setAvailable(partner.getId(), true);
+            }
         }
     }
 
