@@ -1,0 +1,6 @@
+# Keep line endings consistent between Windows and Linux/Mac
+* text=auto
+*.java text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.jar binary

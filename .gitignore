@@ -1,6 +1,8 @@
 *.class
 bin/
 **/bin/
+out/
 .env
 .env.*
 !.env.example
+receipts/
