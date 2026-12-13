@@ -2,6 +2,9 @@ import dao.FoodItemDAO;
 import dao.OrderDAO;
 import dao.RestaurantDAO;
 import dao.UserDAO;
+import exception.InvalidEmailException;
+import exception.InvalidQuantityException;
+import exception.WeakPasswordException;
 import model.Cart;
 import model.CartItem;
 import model.FoodItem;
@@ -10,6 +13,7 @@ import model.Restaurant;
 import model.User;
 import thread.OrderProcessor;
 import util.InputUtil;
+import util.ValidationUtil;
 
 import java.util.Collections;
 import java.util.List;
@@ -63,10 +67,20 @@ public class Main {
             return;
         }
 
-        if (userDAO.register(name, email, password, "CUSTOMER")) {
-            System.out.println("Registration successful! Please login now.");
-        } else {
-            System.out.println("Registration failed.");
+        try {
+            ValidationUtil.validateEmail(email);
+            ValidationUtil.validatePassword(password);
+
+            if (userDAO.register(name, email, password, "CUSTOMER")) {
+                System.out.println("Registration successful! Please login now.");
+            } else {
+                System.out.println("Registration failed.");
+            }
+        } catch (InvalidEmailException | WeakPasswordException e) {
+            // multi-catch: both exceptions are handled the same way
+            System.out.println("Registration failed. " + e.getMessage());
+        } finally {
+            System.out.println("(Registration attempt finished)");
         }
     }
 
@@ -214,8 +228,10 @@ public class Main {
         }
 
         int qty = InputUtil.readInt("Quantity: ");
-        if (qty <= 0) {
-            System.out.println("Quantity must be at least 1.");
+        try {
+            ValidationUtil.validateQuantity(qty, cart.getQuantityOf(foodId));
+        } catch (InvalidQuantityException e) {
+            System.out.println(e.getMessage());
             return;
         }
 
