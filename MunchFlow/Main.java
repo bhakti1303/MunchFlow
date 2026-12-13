@@ -97,9 +97,10 @@ public class Main {
             System.out.println("2. View a restaurant's menu");
             System.out.println("3. Add item to cart");
             System.out.println("4. View cart");
-            System.out.println("5. Place order");
-            System.out.println("6. My orders");
-            System.out.println("7. Logout");
+            System.out.println("5. Remove item from cart");
+            System.out.println("6. Place order");
+            System.out.println("7. My orders");
+            System.out.println("8. Logout");
 
             int choice = InputUtil.readInt("Choice: ");
 
@@ -108,9 +109,10 @@ public class Main {
                 case 2 -> showMenu();
                 case 3 -> addToCart(cart);
                 case 4 -> viewCart(cart);
-                case 5 -> placeOrder(user, cart);
-                case 6 -> myOrders(user);
-                case 7 -> {
+                case 5 -> removeFromCart(cart);
+                case 6 -> placeOrder(user, cart);
+                case 7 -> myOrders(user);
+                case 8 -> {
                     System.out.println("Logged out.");
                     return;
                 }
@@ -241,6 +243,30 @@ public class Main {
         }
         System.out.println("---------------------");
         System.out.println("TOTAL: Rs." + cart.getTotal());
+    }
+
+    private static void removeFromCart(Cart cart) {
+        if (cart.isEmpty()) {
+            System.out.println("\nYour cart is empty. Nothing to remove.");
+            return;
+        }
+
+        System.out.println("\n===== REMOVE ITEM =====");
+        for (CartItem ci : cart.getItems()) {
+            System.out.println("ID " + ci.getFood().getId() + ": " + ci);
+        }
+
+        int foodId = InputUtil.readInt("Enter food ID to remove: ");
+        if (cart.removeItem(foodId)) {
+            System.out.println("Item removed from cart.");
+            if (cart.isEmpty()) {
+                System.out.println("Your cart is now empty.");
+            } else {
+                viewCart(cart);
+            }
+        } else {
+            System.out.println("That item is not in your cart.");
+        }
     }
 
     // ---------- ORDER ----------
