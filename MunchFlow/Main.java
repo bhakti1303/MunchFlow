@@ -11,6 +11,7 @@ import model.User;
 import thread.OrderProcessor;
 import util.InputUtil;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -103,7 +104,7 @@ public class Main {
             int choice = InputUtil.readInt("Choice: ");
 
             switch (choice) {
-                case 1 -> showRestaurants();
+                case 1 -> viewRestaurants();
                 case 2 -> showMenu();
                 case 3 -> addToCart(cart);
                 case 4 -> viewCart(cart);
@@ -126,6 +127,48 @@ public class Main {
         }
     }
 
+    // Menu option 1: list restaurants, the user can choose how to sort them
+    private static void viewRestaurants() {
+        List<Restaurant> list = restaurantDAO.getAllRestaurants();
+        sortRestaurants(list);
+
+        System.out.println("\n===== RESTAURANTS =====");
+        for (Restaurant r : list) {
+            System.out.println(r.getId() + ". " + r);
+        }
+    }
+
+    // ---------- SORTING ----------
+    private static void sortRestaurants(List<Restaurant> list) {
+        System.out.println("\nSort restaurants by:");
+        System.out.println("1. Default order");
+        System.out.println("2. Rating (highest first)");
+        System.out.println("3. Name (A to Z)");
+
+        int choice = InputUtil.readInt("Choice: ");
+        switch (choice) {
+            case 1 -> { }   // keep database order
+            case 2 -> Collections.sort(list, Restaurant.BY_RATING_HIGH_TO_LOW);
+            case 3 -> Collections.sort(list, Restaurant.BY_NAME);
+            default -> System.out.println("Invalid choice, showing default order.");
+        }
+    }
+
+    private static void sortMenu(List<FoodItem> menu) {
+        System.out.println("\nSort menu by:");
+        System.out.println("1. Default order");
+        System.out.println("2. Price (low to high)");
+        System.out.println("3. Price (high to low)");
+
+        int choice = InputUtil.readInt("Choice: ");
+        switch (choice) {
+            case 1 -> { }   // keep database order
+            case 2 -> Collections.sort(menu, FoodItem.BY_PRICE_LOW_TO_HIGH);
+            case 3 -> Collections.sort(menu, FoodItem.BY_PRICE_HIGH_TO_LOW);
+            default -> System.out.println("Invalid choice, showing default order.");
+        }
+    }
+
     private static void showMenu() {
         showRestaurants();
         int id = InputUtil.readInt("\nEnter restaurant ID: ");
@@ -135,6 +178,8 @@ public class Main {
             System.out.println("No menu found for this ID.");
             return;
         }
+
+        sortMenu(menu);
 
         System.out.println("\n===== MENU =====");
         for (FoodItem f : menu) {
