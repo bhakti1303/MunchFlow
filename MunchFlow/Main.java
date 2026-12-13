@@ -14,8 +14,13 @@ import model.User;
 import service.ReportService;
 import thread.OrderProcessor;
 import util.InputUtil;
+import util.ReceiptWriter;
 import util.ValidationUtil;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -118,7 +123,8 @@ public class Main {
             System.out.println("6. Place order");
             System.out.println("7. My orders");
             System.out.println("8. Reports");
-            System.out.println("9. Logout");
+            System.out.println("9. Save receipt of an order");
+            System.out.println("10. Logout");
 
             int choice = InputUtil.readInt("Choice: ");
 
@@ -131,7 +137,8 @@ public class Main {
                 case 6 -> placeOrder(user, cart);
                 case 7 -> myOrders(user);
                 case 8 -> reportsMenu(user);
-                case 9 -> {
+                case 9 -> saveOrderReceipt(user);
+                case 10 -> {
                     System.out.println("Logged out.");
                     return;
                 }
@@ -307,6 +314,11 @@ public class Main {
         int orderId = orderDAO.placeOrder(user.getId(), cart);
         if (orderId > 0) {
             System.out.println("\nOrder placed successfully! Your order ID is #" + orderId);
+
+            // Save the receipt before the cart is cleared (we still need its items)
+            String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            saveReceipt(orderId, user, cart.getRestaurantId(), cart.getItems(), cart.getTotal(), "PLACED", now);
+
             cart.clear();
             // Background thread: status badalna + delivery partner assign karna
             executor.submit(new OrderProcessor(orderId));
@@ -324,6 +336,61 @@ public class Main {
         System.out.println("\n===== MY ORDERS =====");
         for (Order o : orders) {
             System.out.println(o);
+        }
+    }
+
+    // ---------- RECEIPTS ----------
+    // Menu option 9: pick one of your old orders and save its receipt
+    private static void saveOrderReceipt(User user) {
+        List<Order> orders = orderDAO.getOrdersByUser(user.getId());
+        if (orders.isEmpty()) {
+            System.out.println("\nYou have no orders yet.");
+            return;
+        }
+
+        System.out.println("\n===== MY ORDERS =====");
+        for (Order o : orders) {
+            System.out.println(o);
+        }
+
+        int orderId = InputUtil.readInt("\nEnter order ID to save its receipt: ");
+
+        // only orders of this user are in the list, so nobody can print another user's receipt
+        Order chosen = null;
+        for (Order o : orders) {
+            if (o.getId() == orderId) {
+                chosen = o;
+            }
+        }
+        if (chosen == null) {
+            System.out.println("Invalid order ID.");
+            return;
+        }
+
+        List<CartItem> items = orderDAO.getItemsByOrder(orderId);
+        if (items.isEmpty()) {
+            System.out.println("No items found for this order.");
+            return;
+        }
+
+        int restaurantId = items.get(0).getFood().getRestaurantId();
+        saveReceipt(chosen.getId(), user, restaurantId, items,
+                    chosen.getTotal(), chosen.getStatus(), chosen.getDate());
+    }
+
+    // Builds and saves a receipt file; shows a friendly message if the file cannot be written
+    private static void saveReceipt(int orderId, User user, int restaurantId,
+                                    Collection<CartItem> items, double total,
+                                    String status, String date) {
+        Map<Integer, String> names = reportService.restaurantNames(restaurantDAO.getAllRestaurants());
+        String restaurantName = names.getOrDefault(restaurantId, "Unknown restaurant");
+
+        try {
+            String path = ReceiptWriter.saveReceipt(orderId, user.getName(), restaurantName,
+                                                    items, total, status, date);
+            System.out.println("Receipt saved: " + path);
+        } catch (IOException e) {
+            System.out.println("Sorry, the receipt could not be saved (" + e.getMessage() + ").");
         }
     }
 

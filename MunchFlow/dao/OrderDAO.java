@@ -2,6 +2,7 @@ package dao;
 
 import model.Cart;
 import model.CartItem;
+import model.FoodItem;
 import model.Order;
 import util.DBConnection;
 
@@ -73,6 +74,38 @@ public class OrderDAO {
                         rs.getString("status"),
                         rs.getString("order_date")
                     ));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    // Ek order ke saare items (receipt ke liye). Price woh liya jo order ke time tha.
+    public List<CartItem> getItemsByOrder(int orderId) {
+        List<CartItem> list = new ArrayList<>();
+        String sql = "SELECT f.food_id, f.restaurant_id, f.food_name, f.category, f.vegetarian, f.emoji, "
+                   + "oi.quantity, oi.price "
+                   + "FROM order_items oi JOIN food_items f ON oi.food_id = f.food_id "
+                   + "WHERE oi.order_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, orderId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    FoodItem food = new FoodItem(
+                        rs.getInt("food_id"),
+                        rs.getInt("restaurant_id"),
+                        rs.getString("food_name"),
+                        rs.getString("category"),
+                        rs.getDouble("price"),
+                        rs.getBoolean("vegetarian"),
+                        rs.getString("emoji")
+                    );
+                    list.add(new CartItem(food, rs.getInt("quantity")));
                 }
             }
         } catch (SQLException e) {
