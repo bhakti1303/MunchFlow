@@ -11,12 +11,14 @@ import model.FoodItem;
 import model.Order;
 import model.Restaurant;
 import model.User;
+import service.ReportService;
 import thread.OrderProcessor;
 import util.InputUtil;
 import util.ValidationUtil;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -26,6 +28,7 @@ public class Main {
     private static final RestaurantDAO restaurantDAO = new RestaurantDAO();
     private static final FoodItemDAO foodDAO = new FoodItemDAO();
     private static final OrderDAO orderDAO = new OrderDAO();
+    private static final ReportService reportService = new ReportService();
 
     private static final ExecutorService executor = Executors.newFixedThreadPool(5);
 
@@ -114,7 +117,8 @@ public class Main {
             System.out.println("5. Remove item from cart");
             System.out.println("6. Place order");
             System.out.println("7. My orders");
-            System.out.println("8. Logout");
+            System.out.println("8. Reports");
+            System.out.println("9. Logout");
 
             int choice = InputUtil.readInt("Choice: ");
 
@@ -126,7 +130,8 @@ public class Main {
                 case 5 -> removeFromCart(cart);
                 case 6 -> placeOrder(user, cart);
                 case 7 -> myOrders(user);
-                case 8 -> {
+                case 8 -> reportsMenu(user);
+                case 9 -> {
                     System.out.println("Logged out.");
                     return;
                 }
@@ -320,5 +325,58 @@ public class Main {
         for (Order o : orders) {
             System.out.println(o);
         }
+    }
+
+    // ---------- REPORTS ----------
+    private static void reportsMenu(User user) {
+        while (true) {
+            System.out.println("\n--- Reports ---");
+            System.out.println("1. Top 3 rated restaurants");
+            System.out.println("2. Vegetarian dishes (cheapest first)");
+            System.out.println("3. All cuisines available");
+            System.out.println("4. My total spending");
+            System.out.println("5. Back");
+
+            int choice = InputUtil.readInt("Choice: ");
+
+            switch (choice) {
+                case 1 -> topRestaurantsReport();
+                case 2 -> vegetarianReport();
+                case 3 -> cuisinesReport();
+                case 4 -> spendingReport(user);
+                case 5 -> { return; }
+                default -> System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    private static void topRestaurantsReport() {
+        List<Restaurant> restaurants = restaurantDAO.getAllRestaurants();
+        System.out.println("\n===== TOP 3 RATED RESTAURANTS =====");
+        reportService.topRatedRestaurants(restaurants, 3)
+                .forEach(r -> System.out.println(r.getName() + " - rating " + r.getRating()));
+    }
+
+    private static void vegetarianReport() {
+        Map<Integer, String> names = reportService.restaurantNames(restaurantDAO.getAllRestaurants());
+        List<FoodItem> dishes = reportService.vegetarianDishesByPrice(foodDAO.getAllFoodItems());
+
+        System.out.println("\n===== VEGETARIAN DISHES (CHEAPEST FIRST) =====");
+        dishes.forEach(f -> System.out.println(
+                f.getName() + " - Rs." + f.getPrice() + "  (" + names.get(f.getRestaurantId()) + ")"));
+    }
+
+    private static void cuisinesReport() {
+        System.out.println("\n===== CUISINES AVAILABLE =====");
+        reportService.uniqueCuisines(restaurantDAO.getAllRestaurants())
+                .forEach(System.out::println);
+    }
+
+    private static void spendingReport(User user) {
+        List<Order> orders = orderDAO.getOrdersByUser(user.getId());
+        double total = reportService.totalSpent(orders);
+        System.out.println("\n===== MY TOTAL SPENDING =====");
+        System.out.println("Orders placed: " + orders.size());
+        System.out.println("Total spent: Rs." + String.format("%.2f", total));
     }
 }

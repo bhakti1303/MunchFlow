@@ -20,15 +20,7 @@ public class FoodItemDAO {
             ps.setInt(1, restaurantId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(new FoodItem(
-                        rs.getInt("food_id"),
-                        rs.getInt("restaurant_id"),
-                        rs.getString("food_name"),
-                        rs.getString("category"),
-                        rs.getDouble("price"),
-                        rs.getBoolean("vegetarian"),
-                        rs.getString("emoji")
-                    ));
+                    list.add(mapRow(rs));
                 }
             }
         } catch (SQLException e) {
@@ -47,21 +39,44 @@ public class FoodItemDAO {
             ps.setInt(1, foodId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new FoodItem(
-                        rs.getInt("food_id"),
-                        rs.getInt("restaurant_id"),
-                        rs.getString("food_name"),
-                        rs.getString("category"),
-                        rs.getDouble("price"),
-                        rs.getBoolean("vegetarian"),
-                        rs.getString("emoji")
-                    );
+                    return mapRow(rs);
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
+    }
+
+    // Saare restaurants ke saare food items (reports ke liye)
+    public List<FoodItem> getAllFoodItems() {
+        List<FoodItem> list = new ArrayList<>();
+        String sql = "SELECT * FROM food_items";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    // One database row -> one FoodItem object (used by all the read methods above)
+    private FoodItem mapRow(ResultSet rs) throws SQLException {
+        return new FoodItem(
+            rs.getInt("food_id"),
+            rs.getInt("restaurant_id"),
+            rs.getString("food_name"),
+            rs.getString("category"),
+            rs.getDouble("price"),
+            rs.getBoolean("vegetarian"),
+            rs.getString("emoji")
+        );
     }
 
     // Naya food item add karo
